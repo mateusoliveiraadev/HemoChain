@@ -11,6 +11,10 @@ import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /** Raiz do agregado Bolsa: unico ponto de alteracao da bolsa e de sua situacao no estoque. */
 public final class Bolsa {
+    static final String MOTIVO_DESCARTE_POR_VALIDADE = "Validade atingida ou ultrapassada";
+    static final String RESPONSAVEL_SISTEMA = "SISTEMA";
+    private static final String BOLSA_NAO_ENTREGUE = "Bolsa nao esta entregue.";
+
     private final Long id;
     private CodigoBolsa codigo;
     private TipoComponente tipoComponente;
@@ -54,9 +58,7 @@ public final class Bolsa {
 
     public void corrigirCadastro(CodigoBolsa codigo, TipoComponente tipoComponente, TipoSanguineo tipoSanguineo,
             VolumeMl volume, LocalDate dataColeta, LocalDate hoje, PrazosDeValidade prazos) {
-        if (status != StatusBolsa.DISPONIVEL || validade.vencidaEm(hoje)) {
-            throw new RegraDeNegocioViolada("Somente bolsa disponivel e valida pode ser alterada.");
-        }
+        exigirSituacaoDentroDaValidade(StatusBolsa.DISPONIVEL, hoje, "Somente bolsa disponivel e valida pode ser alterada.");
         exigirDados(codigo, tipoComponente, tipoSanguineo, volume);
         exigirColetaAte(dataColeta, hoje);
         Validade novaValidade = prazos.validadePara(tipoComponente, dataColeta);
@@ -72,55 +74,57 @@ public final class Bolsa {
         if (status == StatusBolsa.DESCARTADO) {
             return false;
         }
-        if (status != StatusBolsa.DISPONIVEL) {
-            throw new RegraDeNegocioViolada("Somente bolsa disponivel pode ser descartada por validade.");
-        }
-        if (!validade.vencidaEm(hoje)) {
+        exigirSituacao(StatusBolsa.DISPONIVEL, "Somente bolsa disponivel pode ser descartada por validade.");
+        if (!vencidaEm(hoje)) {
             throw new RegraDeNegocioViolada("Bolsa ainda esta dentro da validade.");
         }
         // Mesma precisao do TIMESTAMP(6) do banco, inclusive na resposta inicial.
-        descarte = new Descarte(momento.truncatedTo(ChronoUnit.MICROS), "Validade atingida ou ultrapassada", "SISTEMA");
+        descarte = new Descarte(momento.truncatedTo(ChronoUnit.MICROS), MOTIVO_DESCARTE_POR_VALIDADE, RESPONSAVEL_SISTEMA);
         status = StatusBolsa.DESCARTADO;
         return true;
     }
 
     public void registrarEntrega(LocalDate hoje) {
-        if (status != StatusBolsa.DISPONIVEL || validade.vencidaEm(hoje)) {
-            throw new RegraDeNegocioViolada("A entrega exige bolsa disponivel e valida.");
-        }
+        exigirSituacaoDentroDaValidade(StatusBolsa.DISPONIVEL, hoje, "A entrega exige bolsa disponivel e valida.");
         status = StatusBolsa.ENTREGUE;
     }
 
     public void confirmarRecebimentoIntegro(LocalDate hoje) {
-        if (status != StatusBolsa.ENTREGUE) {
-            throw new RegraDeNegocioViolada("Bolsa nao esta entregue.");
-        }
-        if (validade.vencidaEm(hoje)) {
-            throw new RegraDeNegocioViolada("Bolsa vencida: registre recebimento nao conforme.");
-        }
+        exigirSituacao(StatusBolsa.ENTREGUE, BOLSA_NAO_ENTREGUE);
+        exigirSituacaoDentroDaValidade(StatusBolsa.ENTREGUE, hoje, "Bolsa vencida: registre recebimento nao conforme.");
         status = StatusBolsa.RECEBIDA;
     }
 
     public void bloquearPorNaoConformidade() {
-        if (status != StatusBolsa.ENTREGUE) {
-            throw new RegraDeNegocioViolada("Bolsa nao esta entregue.");
-        }
+        exigirSituacao(StatusBolsa.ENTREGUE, BOLSA_NAO_ENTREGUE);
         status = StatusBolsa.BLOQUEADA;
     }
 
     public void registrarUtilizacao(LocalDate hoje) {
-        if (status != StatusBolsa.RECEBIDA || validade.vencidaEm(hoje)) {
-            throw new RegraDeNegocioViolada("Uso exige recebimento integro, bolsa valida e ainda nao utilizada.");
-        }
+        exigirSituacaoDentroDaValidade(StatusBolsa.RECEBIDA, hoje,
+                "Uso exige recebimento integro, bolsa valida e ainda nao utilizada.");
         status = StatusBolsa.UTILIZADA;
     }
 
     public boolean estaDisponivelEm(LocalDate hoje) {
-        return status == StatusBolsa.DISPONIVEL && !validade.vencidaEm(hoje);
+        return status == StatusBolsa.DISPONIVEL && !vencidaEm(hoje);
     }
 
     public boolean vencidaEm(LocalDate hoje) {
         return validade.vencidaEm(hoje);
+    }
+
+    private void exigirSituacao(StatusBolsa esperada, String mensagem) {
+        if (status != esperada) {
+            throw new RegraDeNegocioViolada(mensagem);
+        }
+    }
+
+    /** A bolsa precisa estar na situacao esperada e ainda nao vencida na data informada. */
+    private void exigirSituacaoDentroDaValidade(StatusBolsa esperada, LocalDate hoje, String mensagem) {
+        if (status != esperada || vencidaEm(hoje)) {
+            throw new RegraDeNegocioViolada(mensagem);
+        }
     }
 
     private static void exigirDados(CodigoBolsa codigo, TipoComponente tipoComponente, TipoSanguineo tipoSanguineo,
