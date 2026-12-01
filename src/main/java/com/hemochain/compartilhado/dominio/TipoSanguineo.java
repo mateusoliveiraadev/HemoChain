@@ -20,7 +20,14 @@ public enum TipoSanguineo {
 
     /** Cria o tipo a partir do nome (ex.: "O_NEGATIVO"). */
     public static TipoSanguineo de(String nome) {
-        return null;
+        if (nome == null || nome.isBlank()) {
+            throw new DadoInvalido("Informe o tipo sanguineo.");
+        }
+        try {
+            return valueOf(nome.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException desconhecido) {
+            throw new DadoInvalido("Tipo sanguineo desconhecido: " + nome.trim());
+        }
     }
 
     public String getAbo() {
