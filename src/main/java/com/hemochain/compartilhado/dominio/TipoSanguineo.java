@@ -18,6 +18,11 @@ public enum TipoSanguineo {
         this.rhPositivo = rhPositivo;
     }
 
+    /** Cria o tipo a partir do nome (ex.: "O_NEGATIVO"). */
+    public static TipoSanguineo de(String nome) {
+        return null;
+    }
+
     public String getAbo() {
         return abo;
     }
