@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.hemochain.compartilhado.dominio.AcessoNegado;
+import com.hemochain.compartilhado.dominio.CredenciaisInvalidas;
 import com.hemochain.compartilhado.dominio.DadoInvalido;
 import com.hemochain.compartilhado.dominio.RecursoNaoEncontrado;
 import com.hemochain.compartilhado.dominio.RegraDeNegocioViolada;
@@ -35,5 +36,10 @@ public class TratamentoDeErros {
     @ExceptionHandler(AcessoNegado.class)
     void acessoNegado(AcessoNegado erro, HttpServletResponse resposta) throws IOException {
         resposta.sendError(HttpStatus.FORBIDDEN.value(), erro.getMessage());
+    }
+
+    @ExceptionHandler(CredenciaisInvalidas.class)
+    void credenciaisInvalidas(CredenciaisInvalidas erro, HttpServletResponse resposta) throws IOException {
+        resposta.sendError(HttpStatus.UNAUTHORIZED.value(), erro.getMessage());
     }
 }

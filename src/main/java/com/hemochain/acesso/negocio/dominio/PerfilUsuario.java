@@ -1,4 +1,4 @@
-package com.hemochain.entity;
+package com.hemochain.acesso.negocio.dominio;
 
 public enum PerfilUsuario {
     GESTOR_HEMOCENTRO,

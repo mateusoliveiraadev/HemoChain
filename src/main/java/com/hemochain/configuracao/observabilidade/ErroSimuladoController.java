@@ -1,4 +1,4 @@
-package com.hemochain.controller;
+package com.hemochain.configuracao.observabilidade;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

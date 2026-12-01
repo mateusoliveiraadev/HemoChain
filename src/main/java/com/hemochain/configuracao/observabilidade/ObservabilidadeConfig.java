@@ -1,4 +1,4 @@
-package com.hemochain.config;
+package com.hemochain.configuracao.observabilidade;
 
 import io.micrometer.core.aop.CountedAspect;
 import io.micrometer.core.instrument.MeterRegistry;

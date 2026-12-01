@@ -1,6 +1,6 @@
 package com.hemochain.observabilidade;
 
-import com.hemochain.controller.ErroSimuladoController;
+import com.hemochain.configuracao.observabilidade.ErroSimuladoController;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
