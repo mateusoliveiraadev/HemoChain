@@ -2,7 +2,7 @@ package com.hemochain.estrutura;
 
 import com.hemochain.compartilhado.dominio.TipoComponente;
 import com.hemochain.compartilhado.dominio.TipoSanguineo;
-import com.hemochain.entity.UrgenciaRequisicao;
+import com.hemochain.requisicao.negocio.dominio.UrgenciaRequisicao;
 
 /**
  * Dado de uma requisicao hospitalar, equivalente ao struct Requisicao

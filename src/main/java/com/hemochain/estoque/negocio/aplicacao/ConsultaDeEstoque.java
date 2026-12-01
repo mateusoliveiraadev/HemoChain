@@ -24,6 +24,11 @@ public class ConsultaDeEstoque {
         return bolsaService.buscar(bolsaId);
     }
 
+    /** Leitura direta, sem disparar a verificacao de validade (usada para montar respostas de outros contextos). */
+    public FichaDaBolsa ficha(Long bolsaId) {
+        return bolsas.buscar(bolsaId).map(FichaDaBolsa::de).orElseThrow(BolsaService::naoEncontrada);
+    }
+
     public boolean existe(Long bolsaId) {
         return bolsas.existe(bolsaId);
     }

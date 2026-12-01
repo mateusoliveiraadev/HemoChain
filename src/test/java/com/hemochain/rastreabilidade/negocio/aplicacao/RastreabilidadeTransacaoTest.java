@@ -7,9 +7,12 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import java.time.LocalDate;
 import java.util.UUID;
-import com.hemochain.entity.*;
-import com.hemochain.repository.*;
-import com.hemochain.service.*;
+import com.hemochain.expedicao.dados.EntregaJpaRepository;
+import com.hemochain.expedicao.negocio.aplicacao.AtendimentoHospitalarService;
+import com.hemochain.expedicao.negocio.dominio.CondicaoRecebimento;
+import com.hemochain.requisicao.dados.RequisicaoJpaRepository;
+import com.hemochain.requisicao.negocio.aplicacao.*;
+import com.hemochain.requisicao.negocio.dominio.UrgenciaRequisicao;
 import com.hemochain.estoque.dados.BolsaJpaRepository;
 import com.hemochain.estoque.negocio.aplicacao.*;
 import com.hemochain.estoque.negocio.dominio.CodigoBolsa;
@@ -27,7 +30,7 @@ class RastreabilidadeTransacaoTest {
     @Autowired AtendimentoHospitalarService atendimento;
     @Autowired RequisicaoService requisicoes;
     @Autowired HospitalService hospitais;
-    @Autowired EntregaHospitalarRepository entregas;
+    @Autowired EntregaJpaRepository entregas;
     @SpyBean RastreabilidadeService rastreabilidade;
 
     private DadosDaBolsa dados() {
@@ -48,40 +51,40 @@ class RastreabilidadeTransacaoTest {
 
     @Test void falhaNoHistoricoReverteEntregaEStatus() {
         var b = bolsas.cadastrar(dados());
-        var h = hospitais.cadastrar(new Hospital("Hospital TX sintetico", "SINTETICO", "0000"));
-        var r = requisicoes.cadastrar(new RequisicaoHospitalar(h.getId(), TipoComponente.CONCENTRADO_HEMACIAS,
+        var h = hospitais.cadastrar(new DadosDoHospital("Hospital TX sintetico", "SINTETICO", "0000"));
+        var r = requisicoes.cadastrar(new NovaRequisicao(h.id(), TipoComponente.CONCENTRADO_HEMACIAS,
                 TipoSanguineo.O_NEGATIVO, 1, UrgenciaRequisicao.ROTINA, LocalDate.now(relogio).plusDays(1)));
         RastreabilidadeService alvo = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(rastreabilidade);
         doThrow(new IllegalStateException("Falha de persistencia induzida pelo teste"))
                 .when(alvo).registrar(any(), any(), anyString(), anyString());
         try {
-            assertThrows(IllegalStateException.class, () -> atendimento.registrarEntrega(r.getId(), b.id()));
+            assertThrows(IllegalStateException.class, () -> atendimento.registrarEntrega(r.id(), b.id()));
             assertEquals(StatusBolsa.DISPONIVEL, repository.findById(b.id()).orElseThrow().getStatus());
-            assertTrue(entregas.findByRequisicaoIdOrderByEntregueEmAscIdAsc(r.getId()).isEmpty());
+            assertTrue(entregas.findByRequisicaoIdOrderByEntregueEmAscIdAsc(r.id()).isEmpty());
             assertEquals(1, rastreabilidade.historico(b.id()).size());
         } finally { reset(alvo); }
     }
 
     @Test void falhaNoHistoricoReverteRecebimentoEUtilizacao() {
         var b = bolsas.cadastrar(dados());
-        var h = hospitais.cadastrar(new Hospital("Hospital TX recebimento", "SINTETICO", "0000"));
-        var r = requisicoes.cadastrar(new RequisicaoHospitalar(h.getId(), TipoComponente.CONCENTRADO_HEMACIAS,
+        var h = hospitais.cadastrar(new DadosDoHospital("Hospital TX recebimento", "SINTETICO", "0000"));
+        var r = requisicoes.cadastrar(new NovaRequisicao(h.id(), TipoComponente.CONCENTRADO_HEMACIAS,
                 TipoSanguineo.O_NEGATIVO, 1, UrgenciaRequisicao.ROTINA, LocalDate.now(relogio).plusDays(1)));
-        var e = atendimento.registrarEntrega(r.getId(),b.id());
+        var e = atendimento.registrarEntrega(r.id(),b.id());
         RastreabilidadeService alvo = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(rastreabilidade);
         doThrow(new IllegalStateException("Falha induzida"))
                 .when(alvo).registrar(any(),any(),anyString(),anyString());
         try {
-            assertThrows(IllegalStateException.class, () -> atendimento.receber(r.getId(),e.getId(),h.getId(),CondicaoRecebimento.INTEGRA,""));
-            assertNull(entregas.findById(e.getId()).orElseThrow().getRecebidaEm());
+            assertThrows(IllegalStateException.class, () -> atendimento.receber(r.id(),e.id(),h.id(),CondicaoRecebimento.INTEGRA,""));
+            assertNull(entregas.findById(e.id()).orElseThrow().getRecebidaEm());
             assertEquals(StatusBolsa.ENTREGUE,repository.findById(b.id()).orElseThrow().getStatus());
         } finally {reset(alvo);}
-        atendimento.receber(r.getId(),e.getId(),h.getId(),CondicaoRecebimento.INTEGRA,"");
+        atendimento.receber(r.id(),e.id(),h.id(),CondicaoRecebimento.INTEGRA,"");
         doThrow(new IllegalStateException("Falha induzida"))
                 .when(alvo).registrar(any(),any(),anyString(),anyString());
         try {
-            assertThrows(IllegalStateException.class, () -> atendimento.utilizar(r.getId(),e.getId(),h.getId()));
-            assertNull(entregas.findById(e.getId()).orElseThrow().getUtilizadaEm());
+            assertThrows(IllegalStateException.class, () -> atendimento.utilizar(r.id(),e.id(),h.id()));
+            assertNull(entregas.findById(e.id()).orElseThrow().getUtilizadaEm());
             assertEquals(StatusBolsa.RECEBIDA,repository.findById(b.id()).orElseThrow().getStatus());
             assertEquals(3,rastreabilidade.historico(b.id()).size());
         } finally {reset(alvo);}

@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
-import com.hemochain.entity.*;
-import com.hemochain.service.*;
-import com.hemochain.repository.RequisicaoRepository;
+import com.hemochain.expedicao.dados.EntregaJpaRepository;
+import com.hemochain.expedicao.negocio.aplicacao.AtendimentoHospitalarService;
+import com.hemochain.expedicao.negocio.dominio.CondicaoRecebimento;
+import com.hemochain.requisicao.dados.RequisicaoJpaRepository;
+import com.hemochain.requisicao.negocio.aplicacao.*;
+import com.hemochain.requisicao.negocio.dominio.UrgenciaRequisicao;
 import com.hemochain.estoque.negocio.aplicacao.BolsaService;
 import com.hemochain.estoque.negocio.aplicacao.DadosDaBolsa;
 import com.hemochain.estoque.negocio.aplicacao.FichaDaBolsa;
@@ -30,7 +33,7 @@ class HistoricoPostgresIT {
     @Autowired RastreabilidadeService historico;
     @Autowired HospitalService hospitais;
     @Autowired RequisicaoService requisicoes;
-    @Autowired RequisicaoRepository requisicaoRepository;
+    @Autowired RequisicaoJpaRepository requisicaoRepository;
     @Autowired AtendimentoHospitalarService atendimento;
 
     private FichaDaBolsa cadastrar() {
@@ -38,9 +41,9 @@ class HistoricoPostgresIT {
                 TipoSanguineo.O_NEGATIVO, 450, LocalDate.now(relogio)));
     }
     private Long requisicao() {
-        var h = hospitais.cadastrar(new Hospital("Hospital PG sintetico", "SINTETICO", "0000"));
-        return requisicoes.cadastrar(new RequisicaoHospitalar(h.getId(), TipoComponente.CONCENTRADO_HEMACIAS,
-                TipoSanguineo.O_NEGATIVO, 1, UrgenciaRequisicao.ROTINA, LocalDate.now(relogio).plusDays(1))).getId();
+        var h = hospitais.cadastrar(new DadosDoHospital("Hospital PG sintetico", "SINTETICO", "0000"));
+        return requisicoes.cadastrar(new NovaRequisicao(h.id(), TipoComponente.CONCENTRADO_HEMACIAS,
+                TipoSanguineo.O_NEGATIVO, 1, UrgenciaRequisicao.ROTINA, LocalDate.now(relogio).plusDays(1))).id();
     }
 
     @Test void bddSqlDiretoNaoAlteraNemExcluiERegistroOriginalPermanece() {
@@ -65,8 +68,8 @@ class HistoricoPostgresIT {
             for (Long id : List.of(r1,r2)) resultados.add(pool.submit(() -> {
                 barreira.await();
                 try { atendimento.registrarEntrega(id,b.id()); return true; }
-                catch (org.springframework.web.server.ResponseStatusException erro) {
-                    assertEquals(409, erro.getStatusCode().value()); return false;
+                catch (RegraDeNegocioViolada erro) { // traduzida para HTTP 409 pela apresentacao
+                    assertNotNull(erro.getMessage()); return false;
                 }
             }));
             barreira.countDown();
@@ -83,9 +86,9 @@ class HistoricoPostgresIT {
         var barreira = new CountDownLatch(1); ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             Callable<Boolean> confirmar = () -> {barreira.await();try {
-                atendimento.receber(r,entrega.getId(),hospitalId,CondicaoRecebimento.INTEGRA,"");return true;
-            } catch (org.springframework.web.server.ResponseStatusException erro) {
-                assertEquals(409,erro.getStatusCode().value());return false;
+                atendimento.receber(r,entrega.id(),hospitalId,CondicaoRecebimento.INTEGRA,"");return true;
+            } catch (RegraDeNegocioViolada erro) { // traduzida para HTTP 409 pela apresentacao
+                assertNotNull(erro.getMessage());return false;
             }};
             var a = pool.submit(confirmar);var c = pool.submit(confirmar);barreira.countDown();
             assertNotEquals(a.get(20,TimeUnit.SECONDS),c.get(20,TimeUnit.SECONDS));
