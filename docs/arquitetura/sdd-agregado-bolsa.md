@@ -44,12 +44,14 @@
 | Invariantes 1–8, fronteiras −1/0/+1 dia | `BolsaTest` |
 | Fluxo com Spring, banco e histórico | `ciclo-da-bolsa.feature` (Cucumber) e testes de aceitação já existentes |
 
+Cenários executáveis: [`src/test/resources/features/ciclo-da-bolsa.feature`](../../src/test/resources/features/ciclo-da-bolsa.feature), rodados pelo Cucumber em `ExecutarCenariosBddTest`. Durante a implementação, o primeiro cenário foi refinado: a bolsa é coletada há 34 dias e vence no dia seguinte. Assim, o descarte vem da verificação de validade, e não do próprio cadastro. O segundo cenário passou a conferir também o histórico.
+
 ```gherkin
 # language: pt
 Funcionalidade: Ciclo de vida da bolsa no estoque
   Cenário: Bolsa vencida é descartada pela verificação de validade
-    Dado uma bolsa de "CONCENTRADO_HEMACIAS" "O_NEGATIVO" coletada há 35 dias
-    Quando a verificação de validade é executada
+    Dado uma bolsa de "CONCENTRADO_HEMACIAS" "O_NEGATIVO" coletada há 34 dias
+    Quando a verificação de validade é executada no dia seguinte
     Então a bolsa fica na situação "DESCARTADO"
     E o histórico da bolsa registra "CADASTRADA, DESCARTADA"
 
@@ -59,9 +61,10 @@ Funcionalidade: Ciclo de vida da bolsa no estoque
     Quando o gestor tenta corrigir o volume da bolsa para 300 mL
     Então a correção é recusada por violar a regra do agregado
     E a bolsa continua na situação "ENTREGUE"
+    E o histórico da bolsa registra "CADASTRADA, ENTREGA_REGISTRADA"
 
   Cenário: Sugestão FEFO de hemácias compatíveis
-    Dado bolsas de hemácias "O_NEGATIVO" coletada há 30 dias, "A_NEGATIVO" coletada há 1 dias e "A_POSITIVO" coletada há 30 dias
+    Dado bolsas de hemácias "A_NEGATIVO" coletada há 1 dias, "O_NEGATIVO" coletada há 30 dias e "A_POSITIVO" coletada há 30 dias
     Quando o gestor pede a sugestão para um receptor "A_NEGATIVO"
     Então a sugestão traz, nesta ordem, "O_NEGATIVO, A_NEGATIVO"
 ```
