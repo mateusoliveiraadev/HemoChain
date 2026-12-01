@@ -12,4 +12,10 @@ Este diretório registra o planejamento DDD transformado em código na branch `f
 
 ## Diferenças em relação à auditoria
 
-Preenchido ao final da implementação; ver o README principal, seção *Arquitetura*.
+Registradas no README principal, seção [*Diferenças em relação ao planejamento adotado*](../../README.md#diferenças-em-relação-ao-planejamento-adotado).
+
+## Evidências
+
+- [`evidencias/`](evidencias/): saídas do ciclo vermelho → verde → refatoração do agregado Bolsa.
+- `ArquiteturaTest` (ArchUnit): camadas e fronteiras verificadas a cada build.
+- `src/test/resources/features/ciclo-da-bolsa.feature`: cenários Gherkin executados pelo Cucumber (`ExecutarCenariosBddTest`).
