@@ -3,7 +3,7 @@ package com.hemochain.service;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /**
  * Compatibilidade ABO/Rh para concentrado de hemacias.

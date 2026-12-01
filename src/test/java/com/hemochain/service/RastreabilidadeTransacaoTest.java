@@ -1,5 +1,6 @@
 package com.hemochain.service;
 
+import com.hemochain.compartilhado.dominio.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;

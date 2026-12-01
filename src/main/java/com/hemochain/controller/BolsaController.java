@@ -1,5 +1,6 @@
 package com.hemochain.controller;
 
+import com.hemochain.compartilhado.dominio.*;
 import java.util.List;
 import java.util.stream.Collectors;
 import jakarta.validation.Valid;

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hemochain.dto.EstatisticaTipoSanguineo;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /**
  * Acumulador dos indicadores de demanda por tipo sanguineo.

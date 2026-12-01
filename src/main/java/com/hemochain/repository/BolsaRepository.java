@@ -9,8 +9,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import com.hemochain.entity.BolsaHemocomponente;
 import com.hemochain.entity.StatusBolsa;
-import com.hemochain.entity.TipoComponente;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoComponente;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 public interface BolsaRepository extends JpaRepository<BolsaHemocomponente, Long> {
     boolean existsByCodigo(String codigo);

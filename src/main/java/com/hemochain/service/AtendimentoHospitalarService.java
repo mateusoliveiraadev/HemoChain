@@ -1,5 +1,6 @@
 package com.hemochain.service;
 
+import com.hemochain.compartilhado.dominio.*;
 import java.time.*;
 import java.util.List;
 import io.micrometer.core.annotation.Counted;

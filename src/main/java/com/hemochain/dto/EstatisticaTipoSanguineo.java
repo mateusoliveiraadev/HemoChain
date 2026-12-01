@@ -1,6 +1,6 @@
 package com.hemochain.dto;
 
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /**
  * Estatistica descritiva de demanda de um tipo sanguineo especifico,

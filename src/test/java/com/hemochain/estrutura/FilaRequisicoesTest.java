@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
-import com.hemochain.entity.TipoComponente;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoComponente;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 import com.hemochain.entity.UrgenciaRequisicao;
 
 class FilaRequisicoesTest {

@@ -1,4 +1,4 @@
-package com.hemochain.entity;
+package com.hemochain.compartilhado.dominio;
 
 public enum TipoSanguineo {
     A_POSITIVO("A", true),

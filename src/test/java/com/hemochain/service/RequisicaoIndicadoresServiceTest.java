@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.hemochain.dto.EstatisticaTipoSanguineo;
 import com.hemochain.dto.RequisicaoProjecao;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 import com.hemochain.repository.RequisicaoRepository;
 
 /**

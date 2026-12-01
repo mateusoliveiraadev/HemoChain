@@ -1,5 +1,6 @@
 package com.hemochain.entity;
 
+import com.hemochain.compartilhado.dominio.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;

@@ -1,4 +1,4 @@
-package com.hemochain.entity;
+package com.hemochain.compartilhado.dominio;
 
 public enum TipoComponente {
     CONCENTRADO_HEMACIAS,

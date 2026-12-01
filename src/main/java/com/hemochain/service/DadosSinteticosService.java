@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hemochain.dto.ResultadoGeracaoDados;
 import com.hemochain.entity.Hospital;
-import com.hemochain.entity.TipoComponente;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoComponente;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 import com.hemochain.entity.UrgenciaRequisicao;
 import com.hemochain.repository.HospitalRepository;
 

@@ -1,6 +1,6 @@
 package com.hemochain.dto;
 
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /**
  * Projecao enxuta de uma requisicao, usada apenas para o calculo dos

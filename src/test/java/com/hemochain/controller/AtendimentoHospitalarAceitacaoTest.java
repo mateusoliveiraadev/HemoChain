@@ -1,5 +1,6 @@
 package com.hemochain.controller;
 
+import com.hemochain.compartilhado.dominio.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;

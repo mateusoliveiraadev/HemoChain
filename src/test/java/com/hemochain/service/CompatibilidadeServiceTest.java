@@ -1,13 +1,13 @@
 package com.hemochain.service;
 
-import static com.hemochain.entity.TipoSanguineo.*;
+import static com.hemochain.compartilhado.dominio.TipoSanguineo.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 // Regra didatica de compatibilidade ABO/Rh para concentrado de hemacias.
 // Nao e protocolo clinico oficial. Tarefa T1 da US03 (ver README, story map).
