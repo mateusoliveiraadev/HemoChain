@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import com.hemochain.entity.BolsaHemocomponente;
-import com.hemochain.entity.StatusBolsa;
+import com.hemochain.estoque.negocio.dominio.StatusBolsa;
 import com.hemochain.compartilhado.dominio.TipoComponente;
 import com.hemochain.compartilhado.dominio.TipoSanguineo;
 

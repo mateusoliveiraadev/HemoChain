@@ -1,4 +1,5 @@
 package com.hemochain.controller;
+import com.hemochain.estoque.negocio.dominio.StatusBolsa;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;

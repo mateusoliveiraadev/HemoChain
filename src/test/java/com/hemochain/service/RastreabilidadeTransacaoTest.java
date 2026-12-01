@@ -1,4 +1,5 @@
 package com.hemochain.service;
+import com.hemochain.estoque.negocio.dominio.StatusBolsa;
 
 import com.hemochain.compartilhado.dominio.*;
 import static org.junit.jupiter.api.Assertions.*;

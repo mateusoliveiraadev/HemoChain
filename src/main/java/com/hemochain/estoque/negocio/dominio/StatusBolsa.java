@@ -1,4 +1,4 @@
-package com.hemochain.entity;
+package com.hemochain.estoque.negocio.dominio;
 
 public enum StatusBolsa {
     DISPONIVEL,
