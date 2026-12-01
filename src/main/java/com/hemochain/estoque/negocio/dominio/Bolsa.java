@@ -143,6 +143,13 @@ public final class Bolsa {
         }
     }
 
+    /** Retrato textual usado no historico da bolsa (rastreabilidade). */
+    public String retrato() {
+        return "codigo=" + codigo.valor() + "; componente=" + tipoComponente + "; ABO/Rh=" + tipoSanguineo
+                + "; volumeMl=" + volume.valor() + "; coleta=" + validade.dataColeta()
+                + "; validade=" + validade.vencimento() + "; status=" + status;
+    }
+
     public Long id() { return id; }
     public CodigoBolsa codigo() { return codigo; }
     public TipoComponente tipoComponente() { return tipoComponente; }

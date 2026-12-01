@@ -15,25 +15,34 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.hemochain.entity.*;
 import com.hemochain.repository.*;
+import com.hemochain.alocacao.negocio.dominio.CompatibilidadeHemacias;
+import com.hemochain.estoque.negocio.aplicacao.FichaDaBolsa;
+import com.hemochain.estoque.negocio.aplicacao.MovimentacaoDeEstoque;
+import com.hemochain.estoque.dados.BolsaJpa;
+import com.hemochain.rastreabilidade.negocio.aplicacao.RastreabilidadeService;
+import com.hemochain.rastreabilidade.negocio.dominio.TipoEventoBolsa;
 
 @Service
 public class AtendimentoHospitalarService {
     private static final Logger log = LoggerFactory.getLogger(AtendimentoHospitalarService.class);
     private final RequisicaoRepository requisicoes;
-    private final BolsaRepository bolsas;
+    private final MovimentacaoDeEstoque estoque;
+    private final jakarta.persistence.EntityManager em;
     private final EntregaHospitalarRepository entregas;
-    private final CompatibilidadeService compatibilidade;
+    private final CompatibilidadeHemacias compatibilidade;
     private final RastreabilidadeService rastreabilidade;
     private final Clock relogio;
     private final Duration prazo;
 
-    public AtendimentoHospitalarService(RequisicaoRepository requisicoes, BolsaRepository bolsas,
-            EntregaHospitalarRepository entregas, CompatibilidadeService compatibilidade,
+    public AtendimentoHospitalarService(RequisicaoRepository requisicoes, MovimentacaoDeEstoque estoque,
+            jakarta.persistence.EntityManager em,
+            EntregaHospitalarRepository entregas, CompatibilidadeHemacias compatibilidade,
             RastreabilidadeService rastreabilidade, Clock relogio,
             @Value("${recebimento.prazo:PT24H}") Duration prazo) {
         if (prazo.isZero() || prazo.isNegative()) throw new IllegalArgumentException("Prazo deve ser positivo.");
         this.requisicoes = requisicoes;
-        this.bolsas = bolsas;
+        this.estoque = estoque;
+        this.em = em;
         this.entregas = entregas;
         this.compatibilidade = compatibilidade;
         this.rastreabilidade = rastreabilidade;
@@ -49,23 +58,22 @@ public class AtendimentoHospitalarService {
         RequisicaoHospitalar r = bloquear(requisicaoId);
         List<EntregaHospitalar> existentes = entregas.findByRequisicaoIdOrderByEntregueEmAscIdAsc(r.getId());
         if (existentes.size() >= r.getQuantidade()) conflito("Quantidade solicitada ja atendida.");
-        BolsaHemocomponente b = bolsas.buscarParaAtualizacao(bolsaId).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Bolsa nao encontrada."));
-        if (b.getStatus() != StatusBolsa.DISPONIVEL || !b.getValidade().isAfter(hoje())) {
+        FichaDaBolsa b = estoque.bloquear(bolsaId);
+        if (b.status() != StatusBolsa.DISPONIVEL || !b.validade().isAfter(hoje())) {
             conflito("A entrega exige bolsa disponivel e valida.");
         }
         // A tabela ABO/Rh existente aplica-se somente a hemacias: nao generalizar para plasma/plaquetas.
         if (r.getTipoComponente() != TipoComponente.CONCENTRADO_HEMACIAS
-                || b.getTipoComponente() != TipoComponente.CONCENTRADO_HEMACIAS) {
+                || b.tipoComponente() != TipoComponente.CONCENTRADO_HEMACIAS) {
             conflito("Nesta entrega, a associacao hospitalar suporta somente concentrado de hemacias.");
         }
-        if (!compatibilidade.podeDoarHemacias(b.getTipoSanguineo(), r.getTipoSanguineo())) {
+        if (!compatibilidade.podeDoarHemacias(b.tipoSanguineo(), r.getTipoSanguineo())) {
             conflito("Bolsa incompativel com o receptor.");
         }
         Instant agora = agora();
-        EntregaHospitalar entrega = entregas.save(new EntregaHospitalar(r, b, agora, agora.plus(prazo)));
-        b.setStatus(StatusBolsa.ENTREGUE);
-        rastreabilidade.registrar(b, TipoEventoBolsa.ENTREGA_REGISTRADA, entrega.getOrigemEntrega(),
+        estoque.registrarEntrega(bolsaId);
+        EntregaHospitalar entrega = entregas.save(new EntregaHospitalar(r, em.getReference(BolsaJpa.class, bolsaId), agora, agora.plus(prazo)));
+        rastreabilidade.registrar(bolsaId, TipoEventoBolsa.ENTREGA_REGISTRADA, entrega.getOrigemEntrega(),
                 "Atestacao de entrega ocorrida; requisicao=" + r.getId() + "; hospital=" + r.getHospital().getId());
         atualizarStatus(r);
         log.info("Registro de entrega processado; commit sujeito a transacao");
@@ -81,18 +89,19 @@ public class AtendimentoHospitalarService {
         EntregaHospitalar e = buscarEntrega(r, entregaId);
         if (e.getRecebidaEm() != null) conflito("Recebimento ja confirmado.");
         if (condicao == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe a condicao.");
-        BolsaHemocomponente b = bloquearBolsa(e);
-        if (b.getStatus() != StatusBolsa.ENTREGUE) conflito("Bolsa nao esta entregue.");
+        FichaDaBolsa b = estoque.bloquear(e.getBolsa().getId());
+        if (b.status() != StatusBolsa.ENTREGUE) conflito("Bolsa nao esta entregue.");
         if (condicao == CondicaoRecebimento.NAO_CONFORME && (observacao == null || observacao.isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Descreva a nao conformidade.");
         }
-        if (condicao == CondicaoRecebimento.INTEGRA && !b.getValidade().isAfter(hoje())) {
+        if (condicao == CondicaoRecebimento.INTEGRA && !b.validade().isAfter(hoje())) {
             conflito("Bolsa vencida: registre recebimento nao conforme.");
         }
         String origem = origemHospital(hospitalId);
         e.receber(condicao, observacao, agora(), origem);
-        b.setStatus(condicao == CondicaoRecebimento.INTEGRA ? StatusBolsa.RECEBIDA : StatusBolsa.BLOQUEADA);
-        rastreabilidade.registrar(b, condicao == CondicaoRecebimento.INTEGRA
+        if (condicao == CondicaoRecebimento.INTEGRA) estoque.confirmarRecebimentoIntegro(b.id());
+        else estoque.bloquearPorNaoConformidade(b.id());
+        rastreabilidade.registrar(b.id(), condicao == CondicaoRecebimento.INTEGRA
                 ? TipoEventoBolsa.RECEBIDA : TipoEventoBolsa.RECEBIDA_NAO_CONFORME, origem,
                 "requisicao=" + r.getId() + "; condicao=" + condicao + "; observacao=" + (observacao == null ? "" : observacao));
         atualizarStatus(r);
@@ -104,16 +113,16 @@ public class AtendimentoHospitalarService {
         RequisicaoHospitalar r = bloquear(requisicaoId);
         exigirHospital(r, hospitalId);
         EntregaHospitalar e = buscarEntrega(r, entregaId);
-        BolsaHemocomponente b = bloquearBolsa(e);
+        FichaDaBolsa b = estoque.bloquear(e.getBolsa().getId());
         if (e.getRecebidaEm() == null || e.getCondicao() != CondicaoRecebimento.INTEGRA
-                || e.getUtilizadaEm() != null || b.getStatus() != StatusBolsa.RECEBIDA
-                || !b.getValidade().isAfter(hoje())) {
+                || e.getUtilizadaEm() != null || b.status() != StatusBolsa.RECEBIDA
+                || !b.validade().isAfter(hoje())) {
             conflito("Uso exige recebimento integro, bolsa valida e ainda nao utilizada.");
         }
         String origem = origemHospital(hospitalId);
         e.utilizar(agora(), origem);
-        b.setStatus(StatusBolsa.UTILIZADA);
-        rastreabilidade.registrar(b, TipoEventoBolsa.UTILIZADA, origem, "requisicao=" + r.getId());
+        estoque.registrarUtilizacao(b.id());
+        rastreabilidade.registrar(b.id(), TipoEventoBolsa.UTILIZADA, origem, "requisicao=" + r.getId());
         atualizarStatus(r);
         return e;
     }
@@ -135,7 +144,7 @@ public class AtendimentoHospitalarService {
             for (EntregaHospitalar e : entregas.findByRequisicaoIdOrderByEntregueEmAscIdAsc(id)) {
                 if (e.getRecebidaEm() == null && e.getPrazoConfirmacao().isBefore(agora) && e.getAlertaEm() == null) {
                     e.alertar(agora);
-                    rastreabilidade.registrar(e.getBolsa(), TipoEventoBolsa.CONFIRMACAO_ATRASADA,
+                    rastreabilidade.registrar(e.getBolsa().getId(), TipoEventoBolsa.CONFIRMACAO_ATRASADA,
                             "SISTEMA:PENDENCIAS", "requisicao=" + id + "; prazo=" + e.getPrazoConfirmacao());
                 }
             }
@@ -170,9 +179,6 @@ public class AtendimentoHospitalarService {
     private EntregaHospitalar buscarEntrega(RequisicaoHospitalar r, Long id) {
         return entregas.findById(id).filter(e -> e.getRequisicao().getId().equals(r.getId())).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Entrega nao encontrada nesta requisicao."));
-    }
-    private BolsaHemocomponente bloquearBolsa(EntregaHospitalar e) {
-        return bolsas.buscarParaAtualizacao(e.getBolsa().getId()).orElseThrow();
     }
     public static void exigirHospital(RequisicaoHospitalar r, Long hospitalId) {
         if (hospitalId == null || !r.getHospital().getId().equals(hospitalId)) {

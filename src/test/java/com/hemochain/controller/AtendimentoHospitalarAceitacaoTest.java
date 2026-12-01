@@ -13,6 +13,10 @@ import com.fasterxml.jackson.databind.*;
 import com.hemochain.entity.*;
 import com.hemochain.repository.*;
 import com.hemochain.service.*;
+import com.hemochain.estoque.dados.BolsaJpaRepository;
+import com.hemochain.rastreabilidade.negocio.aplicacao.RastreabilidadeService;
+import com.hemochain.rastreabilidade.negocio.dominio.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -31,7 +35,8 @@ class AtendimentoHospitalarAceitacaoTest {
     @Autowired HospitalService hospitais;
     @Autowired RequisicaoService requisicoes;
     @Autowired RequisicaoRepository requisicaoRepository;
-    @Autowired BolsaRepository bolsas;
+    @Autowired BolsaJpaRepository bolsas;
+    @Autowired JdbcTemplate jdbc;
     @Autowired RastreabilidadeService rastreabilidade;
     @SpyBean Clock relogio;
     private Hospital hospital;
@@ -58,14 +63,14 @@ class AtendimentoHospitalarAceitacaoTest {
     }
     private Map<String, Object> dadosBolsa(String tipo, int diasColeta) {
         return Map.of("codigo", "E04-" + UUID.randomUUID(), "tipoComponente", "CONCENTRADO_HEMACIAS",
-                "tipoSanguineo", tipo, "volumeMl", 450, "dataColeta", LocalDate.now().minusDays(diasColeta).toString());
+                "tipoSanguineo", tipo, "volumeMl", 450, "dataColeta", LocalDate.ofInstant(inicio, ZoneOffset.UTC).minusDays(diasColeta).toString());
     }
     private Long bolsa(String tipo, int diasColeta) throws Exception {
         return executar(corpo(gestor(post("/bolsas")), dadosBolsa(tipo, diasColeta)), 201).get("id").asLong();
     }
     private Long requisicao(int quantidade) {
         return requisicoes.cadastrar(new RequisicaoHospitalar(hospital.getId(), TipoComponente.CONCENTRADO_HEMACIAS,
-                TipoSanguineo.A_NEGATIVO, quantidade, UrgenciaRequisicao.ROTINA, LocalDate.now().plusDays(1))).getId();
+                TipoSanguineo.A_NEGATIVO, quantidade, UrgenciaRequisicao.ROTINA, LocalDate.now(relogio).plusDays(1))).getId();
     }
     private String url(Long r, Long e) { return "/requisicoes/" + r + "/entregas/" + e; }
     private JsonNode entrega(Long r, Long b, int status) throws Exception {
@@ -109,7 +114,7 @@ class AtendimentoHospitalarAceitacaoTest {
         assertTrue(pendentes.findValuesAsText("id").contains(e.toString()));
         executar(gestor(get("/requisicoes/pendencias")), 200);
         assertEquals(StatusRequisicao.RECEBIMENTO_PENDENTE, status(r));
-        assertEquals(1, rastreabilidade.historico(b).stream().filter(ev -> ev.getTipo() == TipoEventoBolsa.CONFIRMACAO_ATRASADA).count());
+        assertEquals(1, rastreabilidade.historico(b).stream().filter(ev -> ev.tipo() == TipoEventoBolsa.CONFIRMACAO_ATRASADA).count());
         receber(r, e, "INTEGRA", 200);
         assertEquals(StatusRequisicao.RECEBIDA, status(r));
         JsonNode depois = executar(gestor(get("/requisicoes/pendencias")), 200);
@@ -156,7 +161,7 @@ class AtendimentoHospitalarAceitacaoTest {
         executar(get("/requisicoes").header("X-Perfil", "HOSPITAL_SOLICITANTE"), 403);
         executar(corpo(hospital(post("/requisicoes")), Map.of("hospitalId", hospital.getId()+999,
                 "tipoComponente", "CONCENTRADO_HEMACIAS", "tipoSanguineo", "A_NEGATIVO", "quantidade", 1,
-                "urgencia", "ROTINA", "prazoLimite", LocalDate.now().plusDays(1).toString())), 403);
+                "urgencia", "ROTINA", "prazoLimite", LocalDate.now(relogio).plusDays(1).toString())), 403);
     }
 
     @Test void perfisNegadosEOperadorConsultaSomentePendencias() throws Exception {
@@ -208,20 +213,21 @@ class AtendimentoHospitalarAceitacaoTest {
         executar(corpo(gestor(put("/bolsas/" + b)), dadosBolsa("O_NEGATIVO", 35)), 200);
         var eventos = rastreabilidade.historico(b);
         assertEquals(List.of(TipoEventoBolsa.CADASTRADA, TipoEventoBolsa.ATUALIZADA, TipoEventoBolsa.DESCARTADA),
-                eventos.stream().map(EventoBolsa::getTipo).toList());
-        assertTrue(eventos.get(1).getDetalhes().contains("Antes:"));
-        assertEquals("SISTEMA:VALIDADE", eventos.get(2).getOrigem());
+                eventos.stream().map(EventoBolsa::tipo).toList());
+        assertTrue(eventos.get(1).detalhes().contains("Antes:"));
+        assertEquals("SISTEMA:VALIDADE", eventos.get(2).origem());
         executar(gestor(get("/bolsas/" + b + "/historico")), 200);
         assertEquals(3, rastreabilidade.historico(b).size());
     }
 
     @Test void legadoSemEventosNaoRecebeHistoricoFabricado() {
-        BolsaHemocomponente b = new BolsaHemocomponente();
-        b.setCodigo("LEGADO-"+UUID.randomUUID()); b.setTipoComponente(TipoComponente.CONCENTRADO_HEMACIAS);
-        b.setTipoSanguineo(TipoSanguineo.O_NEGATIVO); b.setVolumeMl(450); b.setDataColeta(LocalDate.now());
-        b.setValidade(LocalDate.now().plusDays(35)); b.setStatus(StatusBolsa.DISPONIVEL);
-        bolsas.saveAndFlush(b);
-        assertTrue(rastreabilidade.historico(b.getId()).isEmpty());
+        // Linha gravada direto no banco, como uma bolsa anterior a US09 (sem evento de cadastro).
+        String codigo = "LEGADO-" + UUID.randomUUID();
+        jdbc.update("insert into bolsa_hemocomponente (codigo, tipo_componente, tipo_sanguineo, volume_ml, data_coleta,"
+                + " validade, status) values (?, 'CONCENTRADO_HEMACIAS', 'O_NEGATIVO', 450, ?, ?, 'DISPONIVEL')",
+                codigo, LocalDate.now(relogio), LocalDate.now(relogio).plusDays(35));
+        Long id = jdbc.queryForObject("select id from bolsa_hemocomponente where codigo = ?", Long.class, codigo);
+        assertTrue(rastreabilidade.historico(id).isEmpty());
     }
 
     @Test void validaAtestacaoCondicaoObservacaoERequisicaoDaEntrega() throws Exception {
@@ -240,8 +246,9 @@ class AtendimentoHospitalarAceitacaoTest {
         receber(r, e, "INTEGRA", 409);
         receber(r, e, "NAO_CONFORME", 200);
         executar(hospital(post(url(r, e) + "/utilizacao")), 409);
-        Long b2 = bolsa("O_NEGATIVO", 34), r2 = requisicao(1);
+        // A bolsa 2 e cadastrada e entregue no instante inicial (antes, o cadastro usava o relogio da maquina).
         doReturn(inicio).when(relogio).instant();
+        Long b2 = bolsa("O_NEGATIVO", 34), r2 = requisicao(1);
         Long e2 = entrega(r2, b2, 201).get("id").asLong(); receber(r2, e2, "INTEGRA", 200);
         doReturn(inicio.plus(Duration.ofDays(2))).when(relogio).instant();
         executar(hospital(post(url(r2, e2) + "/utilizacao")), 409);

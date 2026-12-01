@@ -20,7 +20,7 @@ class EntregaHospitalarTest {
     private EntregaHospitalar entrega() {
         var requisicao = new RequisicaoHospitalar(1L, TipoComponente.CONCENTRADO_HEMACIAS,
                 TipoSanguineo.O_NEGATIVO, 1, UrgenciaRequisicao.ROTINA, LocalDate.of(2026, 11, 25));
-        return new EntregaHospitalar(requisicao, new BolsaHemocomponente(),
+        return new EntregaHospitalar(requisicao, org.mockito.Mockito.mock(com.hemochain.estoque.dados.BolsaJpa.class),
                 ENTREGA, ENTREGA.plusSeconds(86400));
     }
 

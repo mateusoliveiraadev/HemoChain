@@ -2,6 +2,7 @@ package com.hemochain.entity;
 
 import java.time.Instant;
 import jakarta.persistence.*;
+import com.hemochain.estoque.dados.BolsaJpa;
 
 /** Atestacao manual de entrega ocorrida, sem implementar transporte ou reserva. */
 @Entity
@@ -12,7 +13,7 @@ public class EntregaHospitalar {
     @ManyToOne(optional = false) @JoinColumn(nullable = false)
     private RequisicaoHospitalar requisicao;
     @OneToOne(optional = false) @JoinColumn(nullable = false, unique = true)
-    private BolsaHemocomponente bolsa;
+    private BolsaJpa bolsa;
     @Column(nullable = false) private Instant entregueEm;
     @Column(nullable = false) private Instant prazoConfirmacao;
     @Column(nullable = false) private String origemEntrega;
@@ -25,7 +26,7 @@ public class EntregaHospitalar {
     private Instant alertaEm;
 
     protected EntregaHospitalar() { }
-    public EntregaHospitalar(RequisicaoHospitalar requisicao, BolsaHemocomponente bolsa,
+    public EntregaHospitalar(RequisicaoHospitalar requisicao, BolsaJpa bolsa,
             Instant agora, Instant prazoConfirmacao) {
         this.requisicao = requisicao;
         this.bolsa = bolsa;
@@ -64,7 +65,7 @@ public class EntregaHospitalar {
     public void alertar(Instant agora) { if (alertaEm == null) alertaEm = agora; }
     public Long getId() { return id; }
     public RequisicaoHospitalar getRequisicao() { return requisicao; }
-    public BolsaHemocomponente getBolsa() { return bolsa; }
+    public BolsaJpa getBolsa() { return bolsa; }
     public Instant getEntregueEm() { return entregueEm; }
     public Instant getPrazoConfirmacao() { return prazoConfirmacao; }
     public String getOrigemEntrega() { return origemEntrega; }
