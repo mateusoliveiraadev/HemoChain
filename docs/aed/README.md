@@ -12,12 +12,26 @@ Uma nova chamada pode escolher as mesmas bolsas; isto nao implementa reserva ope
 | A01: vizinho mais proximo | `estrutura/VizinhoMaisProximo.java` | `src/rota_u2.c` | Sequencia a partir da posicao atual, empates e distancia total |
 | A02: FEFO por insercao ordenada | `estrutura/EstoqueFefo.java` | `src/fefo_u2.c` | Insercao com deslocamento manual; validade e ID |
 | A03: indice hash | `estrutura/IndiceEstoqueHash.java` | `src/hash_u2.c` | Resto da divisao, encadeamento, duplicatas, busca e remocao |
-| A04: matriz ABO/Rh | `service/CompatibilidadeService.java` | `src/compatibilidade_u2.c` | Todos os 64 pares, somente para hemacias |
+| A04: matriz ABO/Rh | `alocacao/negocio/dominio/CompatibilidadeHemacias.java` | `src/compatibilidade_u2.c` | Todos os 64 pares, somente para hemacias |
 | Integracao | `DemonstracaoAedService.calcular` | `aed_alocar` e `demo_u2.c` | Consulta hash → matriz → insercao FEFO → alocacao → rota |
 
 Os caminhos Java partem de `src/main/java/com/hemochain/`; os caminhos C partem de
 `estrutura-dados-c/`. `DadosAed.java` e `include/aed_u2.h` contem dados simples, sem
 persistencia. Nao ha biblioteca de ordenacao, HashMap ou API de mapas nestes algoritmos.
+
+## Integracao com DDD
+
+Controller, servico e resultado da demonstracao ficam no contexto `alocacao`, em
+`apresentacao` e `negocio/aplicacao`. A matriz e a politica de dominio
+`CompatibilidadeHemacias`, tambem usada pelas funcionalidades anteriores.
+Os tres algoritmos puros e os dados equivalentes ao C continuam em `estrutura`.
+
+O servico usa os contratos publicos `AtendimentoDaRequisicao.ficha` e
+`ConsultaDeEstoque.listarSemVerificarValidade`. Nao acessa entidades JPA nem tabelas
+de outros contextos. A leitura de estoque nao dispara verificacao de validade,
+descarte ou alertas. Ela reaproveita a consulta existente; ainda que a fonte venha
+ordenada, cada candidata passa pela insercao FEFO manual. Os testes tambem fornecem
+entradas fora de ordem. As regras ArchUnit de Bruno permanecem sem alteracoes.
 
 ## Como o fluxo funciona
 

@@ -1,7 +1,7 @@
 package com.hemochain.estrutura;
 
-import com.hemochain.entity.TipoComponente;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoComponente;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /**
  * Uma bolsa de sangue no estoque do hemocentro.

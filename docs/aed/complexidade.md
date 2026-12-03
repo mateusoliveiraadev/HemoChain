@@ -95,9 +95,12 @@ validacao de lote e a deduplicacao geral de hospitais ficam na aplicacao Java.
 
 ## Banco e aplicacao
 
-O endpoint le p pedidos por ID e materializa n bolsas com `findAll`, sem ORDER BY FEFO.
-Ha O(p) chamadas de consulta aos pedidos e uma consulta de estoque, mas o tempo de SQL,
-indices, rede e hidratacao nao e provado pela notacao dos algoritmos em memoria.
+O endpoint le p pedidos pela interface publica `AtendimentoDaRequisicao.ficha` e
+materializa n bolsas por `ConsultaDeEstoque.listarSemVerificarValidade`. A leitura
+dos pedidos tambem resolve seus hospitais. Ha O(p) consultas de pedido/hospital e
+uma consulta de estoque. Esta ultima reaproveita `listarPorValidade(null)` e pode
+ordenar os dados no banco; isso nao substitui a insercao FEFO manual. O tempo de SQL,
+indices, ordenacao, rede e hidratacao nao e provado pela notacao dos algoritmos em memoria.
 Serializacao e exibicao percorrem os resultados (ate q bolsas, p pedidos e d+1 pontos).
 O endpoint nao executa atualizacao, reserva, descarte ou registro de evento.
 

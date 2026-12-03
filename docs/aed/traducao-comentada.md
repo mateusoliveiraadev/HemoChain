@@ -15,7 +15,7 @@ apenas a entrada/saida da aplicacao Java; nao sao necessarios para explicar o al
 
 ## A04 — matriz
 
-`CompatibilidadeService.podeDoarHemacias` corresponde a `aed_compativel`.
+`CompatibilidadeHemacias.podeDoarHemacias` corresponde a `aed_compativel`.
 Ambos consultam `matriz[doador][receptor]`. A ordem e **O-, O+, A-, A+, B-, B+, AB-, AB+**.
 O enum da U1 em C ja tem essa ordem; o enum Java tem outra ordem. Por isso Java usa
 um `switch` explicito e **nao usa ordinal()**. Nenhum enum persistido foi reordenado.
@@ -80,7 +80,7 @@ com 12 casas decimais.
 
 ## Integracao e exemplo comum
 
-`DemonstracaoAedService.calcular` corresponde ao encadeamento `aed_alocar` + `aed_rota`
+`alocacao.negocio.aplicacao.DemonstracaoAedService.calcular` corresponde ao encadeamento `aed_alocar` + `aed_rota`
 em `demo_u2.c`. O Java acrescenta validacoes de lote e remove hospitais repetidos da
 lista de destinos. O programa C executa um lote fixo de tres hospitais distintos.
 

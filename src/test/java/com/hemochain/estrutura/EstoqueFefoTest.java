@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import com.hemochain.estrutura.DadosAed.BolsaAed;
-import static com.hemochain.entity.TipoSanguineo.O_NEGATIVO;
-import static com.hemochain.entity.TipoComponente.CONCENTRADO_HEMACIAS;
+import static com.hemochain.compartilhado.dominio.TipoSanguineo.O_NEGATIVO;
+import static com.hemochain.compartilhado.dominio.TipoComponente.CONCENTRADO_HEMACIAS;
 
 class EstoqueFefoTest {
     static BolsaAed bolsa(long id, int dias) {

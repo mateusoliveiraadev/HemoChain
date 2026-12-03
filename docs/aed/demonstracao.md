@@ -107,7 +107,7 @@ no painel. A regra de vencimento exige validade estritamente posterior a essa da
 ## Testes dirigidos e regressao final
 
 ```powershell
-.\mvnw.cmd '-Dtest=CompatibilidadeServiceTest,EstoqueFefoTest,IndiceEstoqueHashTest,VizinhoMaisProximoTest,DemonstracaoAedServiceTest,DemonstracaoAedAceitacaoTest' test
+.\mvnw.cmd '-Dtest=CompatibilidadeHemaciasTest,EstoqueFefoTest,IndiceEstoqueHashTest,VizinhoMaisProximoTest,DemonstracaoAedServiceTest,DemonstracaoAedAceitacaoTest,ArquiteturaTest' test
 .\mvnw.cmd verify
 ```
 

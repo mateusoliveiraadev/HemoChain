@@ -1,8 +1,8 @@
 package com.hemochain.estrutura;
 
 import java.time.LocalDate;
-import com.hemochain.entity.TipoComponente;
-import com.hemochain.entity.TipoSanguineo;
+import com.hemochain.compartilhado.dominio.TipoComponente;
+import com.hemochain.compartilhado.dominio.TipoSanguineo;
 
 /** Registros pequenos, equivalentes aos structs de aed_u2.h. Nao sao entidades JPA. */
 public final class DadosAed {

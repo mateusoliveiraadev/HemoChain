@@ -28,7 +28,7 @@ else:
 
 if not args.usar_saida_java:
     maven = [str(raiz / "mvnw.cmd")] if os.name == "nt" else ["sh", str(raiz / "mvnw")]
-    subprocess.run(maven + ["-Dtest=CompatibilidadeServiceTest,EstoqueFefoTest,IndiceEstoqueHashTest,VizinhoMaisProximoTest,DemonstracaoAedServiceTest", "test"], check=True)
+    subprocess.run(maven + ["-Dtest=CompatibilidadeHemaciasTest,EstoqueFefoTest,IndiceEstoqueHashTest,VizinhoMaisProximoTest,DemonstracaoAedServiceTest", "test"], check=True)
 
 extensao = ".exe" if os.name == "nt" else ""
 for unidade, nomes in [("u1", ["estoque", "fila", "pilha", "main"]),
