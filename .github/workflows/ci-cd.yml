@@ -27,8 +27,8 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      # verify = unitarios, integracao H2/MockMvc, cobertura e JAR. PostgreSQL no job seguinte.
-      # Teste vermelho => job vermelho => merge bloqueado (branch protection).
+      # verify = unitarios (dominio sem Spring/banco), ArchUnit, Cucumber (Gherkin), integracao H2/MockMvc,
+      # cobertura e JAR. PostgreSQL no job seguinte. Teste vermelho => job vermelho => sem imagem e sem deploy.
       - name: mvn verify
         run: mvn -B verify
       - name: Relatorios de teste
@@ -39,6 +39,7 @@ jobs:
           path: |
             target/surefire-reports
             target/site/jacoco
+            target/cucumber
           if-no-files-found: ignore
 
   postgres:
@@ -95,6 +96,9 @@ jobs:
         run: |
           docker compose ps
           curl -fsS http://localhost:8080/actuator/health
+      # O mesmo smoke do pos-deploy, contra o container recem-construido: valida o script antes da producao.
+      - name: Smoke test no container
+        run: bash scripts/smoke-pos-deploy.sh http://localhost:8080
       - name: Logs em caso de falha
         if: failure()
         run: docker compose logs --no-color
@@ -143,6 +147,7 @@ jobs:
       name: production
       url: ${{ vars.APP_URL }}
     steps:
+      - uses: actions/checkout@v4
       - name: Dispara o deploy da imagem desta versao
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -163,3 +168,7 @@ jobs:
             echo "Tentativa $i/40: aguardando..."; sleep 15
           done
           echo "Deploy nao ficou saudavel. Faca rollback (workflow Rollback)."; exit 1
+      - name: Smoke test pos-deploy (URL publica)
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: bash scripts/smoke-pos-deploy.sh "$APP_URL"

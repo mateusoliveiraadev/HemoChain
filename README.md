@@ -4,6 +4,116 @@ Auditoria técnica de **24/11/2026**: [diagnóstico e veredito](docs/auditoria/2
 
 Nessa auditoria, a suíte padrão passou de **84 para 98 testes**, sem falhas/erros/ignorados; JaCoCo: **84,63% → 84,89% de linhas**, **75,82% → 77,47% de branches**, **89,17% de métodos**. `./mvnw verify` gera `target/site/jacoco/index.html`; o perfil PostgreSQL gera também `target/site/jacoco-it/index.html`. A reserva exclusiva continua pendente de aprovação e implementação.
 
+URL pública: **https://hemochain.onrender.com** (health: https://hemochain.onrender.com/actuator/health). A versão refatorada com DDD entra no ar pela esteira quando a branch `feature/u2-parte3-ddd` for integrada à `main` (ver [Esteira](#esteira-commit--produção)).
+
+# U2 · Parte 3: HemoChain refatorado com DDD
+
+## Arquitetura
+
+Monolito modular: um processo Spring Boot e um banco PostgreSQL compartilhado, divididos em **bounded contexts**. Cada contexto tem as mesmas três camadas. Documentação completa em [`docs/arquitetura/`](docs/arquitetura/README.md): [contextos e regra de dependência](docs/arquitetura/contextos.md), [glossário (linguagem ubíqua)](docs/arquitetura/glossario.md) e [SDD do agregado Bolsa](docs/arquitetura/sdd-agregado-bolsa.md), escrita antes do código.
+
+### Contextos
+
+| Contexto (pacote `com.hemochain.*`) | Responsabilidade | Agregado / raiz | Tabelas próprias |
+|---|---|---|---|
+| `estoque` | Bolsa, validade, alertas e descarte | **`Bolsa`** em `estoque/negocio/dominio/Bolsa.java` | `bolsa_hemocomponente`, `alerta_validade` |
+| `alocacao` | Compatibilidade ABO/Rh e sugestão FEFO | Política `CompatibilidadeHemacias` | nenhuma (lê o estoque pela interface pública) |
+| `requisicao` | Hospitais, requisições, situação derivada, indicadores de demanda | **`Requisicao`** em `requisicao/negocio/dominio/Requisicao.java` | `requisicao_hospitalar`, `hospital` |
+| `expedicao` | Atestação de entrega, recebimento, utilização, prazo de confirmação | **`Entrega`** em `expedicao/negocio/dominio/Entrega.java` | `entrega_hospitalar` |
+| `rastreabilidade` | Histórico imutável de eventos da bolsa (US09) | `EventoBolsa` em `rastreabilidade/negocio/dominio/EventoBolsa.java` | `evento_bolsa` |
+| `acesso` | Usuário, perfil e senha BCrypt | `Usuario` em `acesso/negocio/dominio/Usuario.java` | `usuario` |
+| `compartilhado` | Vocabulário estável (`TipoSanguineo`, `TipoComponente`) e erros de negócio | — | — |
+| `configuracao` | Relógio único (UTC), tradução de erros para HTTP, observabilidade | — | — |
+
+O pacote `estrutura` (listas, filas e pilhas da U1) é um exercício acadêmico anterior, fora dos contextos.
+
+### Camadas (iguais em todos os contextos)
+
+```text
+<contexto>/
+  apresentacao/       controllers REST, DTOs de entrada/saída, agendadores
+  negocio/
+    aplicacao/        casos de uso (@Service, @Transactional), portas e interface pública do contexto
+    dominio/          agregados, objetos de valor, políticas e eventos de domínio (Java puro)
+  dados/              entidades JPA, Spring Data e adaptadores das portas (inclusive para outros contextos)
+```
+
+- **Domínio sem framework:** `negocio.dominio` não importa Spring, JPA, Hibernate, Jackson nem Servlet, e não depende de `apresentacao`, `aplicacao` ou `dados`. Os controllers não usam repositórios.
+- **Fronteiras:** nenhum contexto acessa as tabelas, entidades JPA ou controllers de outro. A comunicação usa a interface pública (`ConsultaDeEstoque`, `MovimentacaoDeEstoque`, `AtendimentoDaRequisicao`, `CompatibilidadeHemacias`) ou **eventos de domínio** (`BolsaCadastrada`, `BolsaDescartada`, `EntregaRegistrada`, `RecebimentoConfirmado`...). Estes são publicados com `ApplicationEventPublisher` e gravados no histórico por `@EventListener` (`RegistroDosFatosDaBolsa`), na mesma transação.
+- **Evidência automática:** `ArquiteturaTest` (ArchUnit) verifica as três camadas em cada contexto, a pureza do domínio, a aplicação sem HTTP/JPA, o isolamento de `dados`/`apresentacao` entre contextos e a ausência de ciclos. Uma violação deixa o build vermelho. Isso foi comprovado com violações injetadas: as 3 regras afetadas falharam.
+- **Banco preservado:** mesmas tabelas e colunas. As associações JPA entre contextos viraram IDs nas mesmas colunas (`bolsa_id`, `requisicao_id`), e as chaves estrangeiras continuam garantidas no PostgreSQL (`ProtecaoHistoricoPostgres`, `IntegridadeDaExpedicaoPostgres`). A atualização foi testada sobre um schema com dados criado pela versão da `main`.
+
+### Agregados e objetos de valor
+
+- **`Bolsa`** é o único ponto de alteração da bolsa (não há setters). Ela recusa, com `RegraDeNegocioViolada` (HTTP 409), corrigir bolsa entregue ou vencida, descartar bolsa válida ou fora do estoque, entregar bolsa vencida, receber íntegra uma bolsa vencida e utilizar sem recebimento íntegro. Objetos de valor imutáveis, validados no construtor (`DadoInvalido`, HTTP 400): `CodigoBolsa`, `VolumeMl`, `Validade`, `PrazosDeValidade`, `LimiaresDeAlerta`, `Descarte`. `TipoSanguineo` é um enum imutável com criação validada por `TipoSanguineo.de(...)`.
+- **`Requisicao`** controla hospital, quantidade e situação. A situação é derivada pela `PoliticaDeSituacao` a partir do `ResumoDoAtendimento`, e nunca escrita livremente.
+- **`Entrega`** protege recebimento, utilização e alerta de atraso como fatos únicos. `PrazoDeConfirmacao` e `RegraDeAssociacao` completam o domínio da expedição.
+
+### Testes e como rodar
+
+| Nível | Onde | Sem Spring/banco? |
+|---|---|---|
+| Unitário de domínio (agregados e VOs) | `estoque/negocio/dominio/BolsaTest`, `ObjetosDeValorDoEstoqueTest`, `compartilhado/dominio/TipoSanguineoTest`, `requisicao/negocio/dominio/RequisicaoTest`, `expedicao/negocio/dominio/EntregaTest`, `alocacao/negocio/dominio/CompatibilidadeHemaciasTest` | sim |
+| Unitário de aplicação com portas simuladas | `ValidadeServiceTest`, `AtendimentoHospitalarServiceTest`, `RequisicaoIndicadoresServiceTest` | sim |
+| Arquitetura | `ArquiteturaTest` (ArchUnit) | sim |
+| BDD executável (Gherkin + Cucumber + Spring) | `src/test/resources/features/ciclo-da-bolsa.feature`, executado por `bdd/ExecutarCenariosBddTest` | não (H2) |
+| Integração / aceitação HTTP | `EstoqueControllerTest`, `CompatibilidadeAceitacaoTest`, `AtendimentoHospitalarAceitacaoTest`, `RastreabilidadeTransacaoTest`... | não (H2/MockMvc) |
+| PostgreSQL real | `HistoricoPostgresIT` + aceitação/rollback no perfil `postgres-it` | não |
+
+```bash
+./mvnw verify                      # tudo: unitários, ArchUnit, Cucumber, integração H2, JaCoCo e JAR
+./mvnw test -Dtest='BolsaTest,ObjetosDeValorDoEstoqueTest,RequisicaoTest,EntregaTest'   # só domínio
+./mvnw test -Dtest=ArquiteturaTest # só as regras de arquitetura
+./mvnw test -Dtest=ExecutarCenariosBddTest   # só os cenários Gherkin (relatório em target/cucumber/relatorio.html)
+```
+
+Se `./mvnw` der "Permissão negada", use `sh mvnw verify` ou `chmod +x mvnw`.
+
+**Ciclo vermelho → verde → refatoração** (visível no histórico da branch):
+
+```text
+5663abb docs: especifica contextos, glossario e agregado Bolsa (SDD antes do codigo)
+9e477ad test: especifica invariantes do agregado Bolsa e dos objetos de valor (vermelho)   <- 27 testes, 25 falhas, 1 erro
+90b3009 feat: implementa invariantes do agregado Bolsa e objetos de valor (verde)          <- 27/27; suíte 127/127
+36a3fff refactor: nomeia as guardas de situacao e validade do agregado Bolsa               <- 27/27
+```
+
+O vermelho é de asserção (as classes existiam como esqueleto), não de compilação. Saídas em [`docs/arquitetura/evidencias/`](docs/arquitetura/evidencias/).
+
+### Esteira (commit → produção)
+
+`push/PR → test (mvn verify: unitários, ArchUnit, Cucumber, integração) → postgres (aceitação + IT em PostgreSQL 16) → container (Compose do zero + smoke test) → [só na main] publish (GHCR) → deploy (Render) → health → smoke test pós-deploy na URL pública`.
+
+Teste vermelho em qualquer job interrompe a cadeia: sem imagem e sem deploy. O smoke test ([`scripts/smoke-pos-deploy.sh`](scripts/smoke-pos-deploy.sh)) faz só GETs e um login inválido. Ele confere health, página inicial, estoque, alertas, sugestão FEFO, requisições, pendências e os códigos 400/401/403/404.
+
+### Diferenças em relação ao planejamento adotado
+
+O material da Parte 2 (árvore, glossário, agregado, cenário e devolutiva de 24/11) não estava no repositório nem foi fornecido. A referência foi a auditoria de 24/11 (seção *Contextos e propriedade das regras* e plano R00–R11). Diferenças:
+
+1. **Árvore adotada sem mudanças** (`apresentacao` / `negocio/{aplicacao,dominio}` / `dados`). A Alocação não tem tabelas: sua camada `dados` é uma camada anticorrupção sobre a interface pública do estoque.
+2. **Rastreabilidade por eventos de domínio síncronos** (`@EventListener`) em vez de uma porta chamada diretamente. A garantia é a mesma pedida pela auditoria (mesma transação, sem fila assíncrona).
+3. **Hospital, indicadores de demanda e gerador de dados sintéticos** ficaram em Requisição, como a auditoria sugeria.
+4. **`TipoSanguineo` continua enum** (já imutável, como apontou a auditoria), agora com criação validada.
+5. **Relógio unificado em UTC** (decisão que a auditoria deixou pendente). Corrige um defeito do baseline: na `main`, `AtendimentoHospitalarAceitacaoTest` falhava quando a data local e a UTC eram diferentes (21h–24h em Recife).
+6. **Fora do escopo desta entrega:** reserva exclusiva FEFO (R04/SDD-02), autenticação real (R07, segue o cabeçalho `X-Perfil`) e migrações versionadas (R09, segue `ddl-auto=update`).
+7. Os arquivos `docs/bdd/*.feature` continuam como documentação das entregas anteriores; o Gherkin executável está em `src/test/resources/features/`.
+
+## Uso de IA
+
+Declaração conforme a **PO-CESAR-021**, categoria **Condicionado**: uso permitido com declaração, revisão e validação humana.
+
+- **Ferramenta:** Claude Code (Anthropic), modelo Claude Opus 5.5, executado no repositório local.
+- **Finalidade:** apoiar a refatoração para DDD (contextos, camadas, agregados, objetos de valor, portas e eventos), escrever testes (domínio, ArchUnit, Cucumber), o smoke test da esteira e esta documentação, a partir da auditoria de 24/11 e das instruções do grupo.
+- **Como foi validado:**
+  - `./mvnw verify` completo (resultado abaixo), inclusive no fuso local, onde o baseline da `main` falhava;
+  - job PostgreSQL reproduzido localmente com `postgres:16`: 17 testes de aceitação/rollback e 4 IT verdes;
+  - atualização simulada: schema e dados criados pela versão da `main`, versão refatorada subindo por cima, smoke aprovado e o fluxo de uma entrega antiga concluído;
+  - smoke test e contrato JSON do front conferidos com a aplicação rodando;
+  - regras ArchUnit testadas com violações injetadas;
+  - histórico do ciclo vermelho → verde → refatoração conferido commit a commit.
+- **Pendente de validação humana:** revisão do código pelo grupo, execução da esteira no GitHub e deploy no Render após o merge. O push da branch foi feito pela IA a pedido do grupo em 30/11/2026; a IA não fez merge nem deploy.
+- **Revisão do grupo:** _(preencher: nome de quem revisou e data)_.
+
 ## Sobre o Projeto
 Um Sistema inteligente para gestão da cadeia de hemocomponentes, integrando estoque, compatibilidade, validade e distribuição hospitalar com segurança e eficiência.
 
@@ -171,7 +281,7 @@ push/PR --> [test: mvn verify] --> [container: compose sobe do zero + health] --
 | Segredos | GitHub Secrets e variaveis do Render; `.env` no `.gitignore` | `.env` versionado | Senha de banco e URL do hook nunca entram no Git. `.env.example` so tem valores ficticios. |
 | Healthcheck | Actuator `/actuator/health` | Endpoint proprio | Padrao do Spring Boot, sem detalhes expostos. |
 
-## Uso de IA
+## Uso de IA no Desafio do PI (20/10)
 
 Declarado conforme a regra da disciplina. A IA rascunhou; o grupo valida e assina.
 
