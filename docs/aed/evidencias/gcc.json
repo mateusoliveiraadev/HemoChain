@@ -1,0 +1,45 @@
+{
+  "data": "2026-12-03",
+  "compilador": "gcc (GCC) 14.4.0",
+  "flags": [
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wtype-limits",
+    "-Werror"
+  ],
+  "configuracoes": [
+    "padrao",
+    "-fshort-enums"
+  ],
+  "u1": {
+    "compilacao": "APROVADA",
+    "execucao": "APROVADA"
+  },
+  "u2": {
+    "compilacao": "APROVADA",
+    "execucao": "APROVADA"
+  },
+  "avisos_apos_correcao": 0,
+  "correcao": "Validacao de faixa de enum com conversao para unsigned em aed_compativel e aed_alocar.",
+  "java_direcionado": {
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "equivalencia": {
+    "status": "APROVADA",
+    "linhas_iguais": 6,
+    "saida": [
+      "MATRIZ=1111111101010101001100110001000100001111000001010000001100000001",
+      "FEFO=4,7,8,9",
+      "HASH=OK",
+      "ALOCACOES=101:4,102:7,103:1",
+      "ROTA=0,10,20,30",
+      "DISTANCIA=6.605551275464"
+    ],
+    "limite": "Mesmo exemplo documentado e testes executados; nao e prova formal para todas as entradas."
+  }
+}

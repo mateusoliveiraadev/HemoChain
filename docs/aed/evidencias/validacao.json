@@ -1,0 +1,55 @@
+{
+  "regressao_completa_anterior": {
+    "data": "2026-12-03",
+    "tests": 113,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "jacoco": {
+      "INSTRUCTION": {
+        "covered": 4642,
+        "missed": 653
+      },
+      "BRANCH": {
+        "covered": 367,
+        "missed": 86
+      },
+      "LINE": {
+        "covered": 904,
+        "missed": 135
+      },
+      "COMPLEXITY": {
+        "covered": 442,
+        "missed": 105
+      },
+      "METHOD": {
+        "covered": 282,
+        "missed": 34
+      },
+      "CLASS": {
+        "covered": 71,
+        "missed": 3
+      }
+    }
+  },
+  "aceitacao_http_postgresql": {
+    "banco": "PostgreSQL 16 isolado",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0"
+  },
+  "regressao_postgresql": {
+    "surefire": 17,
+    "failsafe": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "interface": {
+    "desktop": "1440x1000",
+    "celular": "390x844",
+    "erros_javascript": 0
+  },
+  "limite": "Alocacao temporaria em memoria, sem reserva persistente."
+}

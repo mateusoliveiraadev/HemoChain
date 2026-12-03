@@ -1,0 +1,95 @@
+{
+  "data": "2026-12-03T19:46:11.163Z",
+  "status": "APROVADO",
+  "resultado": {
+    "dataReferencia": "2026-12-03",
+    "escopo": "TEMPORARIA_SEM_GRAVACAO",
+    "capacidadeHash": 11,
+    "atendimentos": [
+      {
+        "pedidoId": 5,
+        "hospitalId": 4,
+        "receptor": "A_NEGATIVO",
+        "quantidadeSolicitada": 1,
+        "atendido": true,
+        "motivo": "Alocada nesta execucao, sem gravacao.",
+        "consultasHash": 5,
+        "candidatasCompativeis": 3,
+        "bolsas": [
+          {
+            "id": 4,
+            "doador": "O_NEGATIVO",
+            "validade": "2026-12-08",
+            "posicaoHash": 4
+          }
+        ]
+      },
+      {
+        "pedidoId": 4,
+        "hospitalId": 3,
+        "receptor": "A_NEGATIVO",
+        "quantidadeSolicitada": 1,
+        "atendido": true,
+        "motivo": "Alocada nesta execucao, sem gravacao.",
+        "consultasHash": 5,
+        "candidatasCompativeis": 2,
+        "bolsas": [
+          {
+            "id": 5,
+            "doador": "O_NEGATIVO",
+            "validade": "2026-12-08",
+            "posicaoHash": 5
+          }
+        ]
+      },
+      {
+        "pedidoId": 3,
+        "hospitalId": 2,
+        "receptor": "A_NEGATIVO",
+        "quantidadeSolicitada": 1,
+        "atendido": true,
+        "motivo": "Alocada nesta execucao, sem gravacao.",
+        "consultasHash": 5,
+        "candidatasCompativeis": 1,
+        "bolsas": [
+          {
+            "id": 3,
+            "doador": "O_NEGATIVO",
+            "validade": "2027-01-07",
+            "posicaoHash": 3
+          }
+        ]
+      }
+    ],
+    "rota": {
+      "pontos": [
+        {
+          "hospitalId": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "hospitalId": 2,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "hospitalId": 3,
+          "x": 3,
+          "y": 0
+        },
+        {
+          "hospitalId": 4,
+          "x": 0,
+          "y": 2
+        }
+      ],
+      "distanciaTotal": 6.60555127546399
+    }
+  },
+  "errosJavaScript": [],
+  "largura": {
+    "pagina": 390,
+    "tela": 390
+  }
+}

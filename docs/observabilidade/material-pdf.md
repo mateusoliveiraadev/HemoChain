@@ -1,6 +1,6 @@
 # Material final para o PDF de RSD
 
-O material consolidado foi organizado em `C:/Users/Vinicius/Downloads/HEMOCHAIN-RSD-ENTREGA-FINAL` a pedido da equipe. A pasta contém texto acadêmico, matriz E1–E8 e adicional, informações da capa a confirmar, diagrama SVG/PNG/Mermaid, 12 capturas originais numeradas com manifesto e evidência técnica real do acesso HTTPS como Viewer. Não contém senhas ou tokens.
+O material consolidado foi organizado em uma pasta local chamada `HEMOCHAIN-RSD-ENTREGA-FINAL` a pedido da equipe. A pasta contém texto acadêmico, matriz E1–E8 e adicional, informações da capa a confirmar, diagrama SVG/PNG/Mermaid, 12 capturas originais numeradas com manifesto e evidência técnica real do acesso HTTPS como Viewer. Não contém senhas ou tokens.
 
 No repositório, consulte a [matriz final](matriz-final.md), a [evidência remota](acesso-remoto.md), a [revisão dos arquivos para GitHub](revisao-github.md), o [diagrama SVG](arquitetura.svg) e o [índice das capturas reais](evidencias/README.md).
 

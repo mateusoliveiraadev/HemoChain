@@ -9,7 +9,6 @@ Requisitos: Docker Desktop com containers Linux e WSL2, Compose v2 ou posterior 
 Execute na raiz do repositorio:
 
 ```powershell
-Set-Location D:\Desenvolvimento\Projetos\HemoChain
 # Somente se o arquivo ainda nao existir; nao sobrescreva credenciais existentes:
 Copy-Item .env.observabilidade.example .env.observabilidade
 notepad .env.observabilidade
