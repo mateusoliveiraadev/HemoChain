@@ -4,7 +4,7 @@ Auditoria técnica de **24/11/2026**: [diagnóstico e veredito](docs/auditoria/2
 
 Nessa auditoria, a suíte padrão passou de **84 para 98 testes**, sem falhas/erros/ignorados; JaCoCo: **84,63% → 84,89% de linhas**, **75,82% → 77,47% de branches**, **89,17% de métodos**. `./mvnw verify` gera `target/site/jacoco/index.html`; o perfil PostgreSQL gera também `target/site/jacoco-it/index.html`. A reserva exclusiva continua pendente de aprovação e implementação.
 
-URL pública: **https://hemochain.onrender.com** (health: https://hemochain.onrender.com/actuator/health). A versão refatorada com DDD entra no ar pela esteira quando a branch `feature/u2-parte3-ddd` for integrada à `main` (ver [Esteira](#esteira-commit--produção)).
+URL pública: **https://hemochain.onrender.com** (health: https://hemochain.onrender.com/actuator/health). A versão refatorada com DDD foi integrada à `main`; a publicação é acompanhada pela [esteira](#esteira-commit--produção).
 
 # U2 · Parte 3: HemoChain refatorado com DDD
 
@@ -196,7 +196,7 @@ Evidencias: `docs/evidencias/` (prints de `docker compose ps` e da API responden
 
 | Tarefa | Nivel do teste | Teste | Situacao |
 |---|---|---|---|
-| T1 Regra ABO/Rh de hemacias | Unitario | `CompatibilidadeServiceTest` | feito |
+| T1 Regra ABO/Rh de hemacias | Unitario | `CompatibilidadeHemaciasTest` | feito |
 | T2 Consulta de bolsas disponiveis ordenada por validade | Integracao (com banco) | `BolsaCompativelRepositoryTest` | feito |
 | T3 Endpoint `GET /bolsas/compativeis?receptor=` restrito ao gestor | Aceitacao (BDD) | `CompatibilidadeAceitacaoTest` + `docs/bdd/compatibilidade.feature` | feito |
 | T4 Reservar a bolsa para uma requisicao (US03 parte 2) | A definir | | pendente |
@@ -287,17 +287,6 @@ Declarado conforme a regra da disciplina. A IA rascunhou; o grupo valida e assin
 
 - **Ferramenta:** Claude (Anthropic), via Claude Code. As entregas anteriores usaram o Codex (ver Entrega 03).
 - **O que a IA produziu neste desafio:** `Dockerfile`, `compose.yaml`, `.env.example`, perfil `prod`, workflows do GitHub Actions, `docs/DEPLOY.md`, os testes e a implementacao da compatibilidade ABO/Rh, este texto do README.
-- **Prompt principal:** "Atue como Engenheiro de Software Sênior e Especialista em DevOps. Com base na estrutura atual do repositório HemoChain e nos requisitos do Desafio do PI (Container, TDD e Deploy Automatizados), realize a implementação das seguintes entregas diretamente na estrutura de pastas do projeto:
-
-Regras de Negócio e TDD: Implemente a lógica de compatibilidade sanguínea ABO/Rh para os 8 tipos de receptores utilizando desenvolvimento guiado por testes (TDD).
-
-Containerização: Crie o Dockerfile (utilizando multi-stage build para otimização), o compose.yaml configurado com o perfil prod e o arquivo .env.example.
-
-Automação (CI/CD): Configure os workflows do GitHub Actions para automação de build, testes e deploy.
-
-Documentação: Elabore o guia detalhado em docs/DEPLOY.md e atualize o README.md com as instruções de execução do projeto.
-
-Diretrizes de execução: Priorize código limpo, siga as boas práticas do Spring Boot e salve todas as alterações diretamente nos arquivos correspondentes do repositório."
 - **Limite conhecido:** o ambiente da IA nao conseguia baixar dependencias do Maven nem executar os testes. Por isso a validacao real foi feita pelo grupo: `docker compose up`, `mvn verify`, a esteira no GitHub Actions e o deploy no Render, com prints em `docs/evidencias/`.
 - **Tambem gerado com IA:** os slides da apresentacao.
 - **Validacao do grupo:** revisado por Bruno Martin em 20/10/2026.
@@ -476,6 +465,24 @@ Implementação, testes e materiais preparados com apoio do **Codex**. A equipe 
 
 
 
+
+## AED — Unidade 2 (Rota Vital)
+
+Demonstracao integrada de **hash manual, matriz ABO/Rh de hemacias, FEFO por insercao
+ordenada e vizinho mais proximo**, com correspondentes em C e Java. O painel fica em
+**Entregas e recebimento → Demonstracao AED U2**, para o gestor. A alocacao e temporaria
+na memoria de cada execucao: nao grava reservas, entregas ou estados no banco.
+
+A demonstracao integra-se ao contexto DDD `alocacao`, reutilizando os contratos
+publicos de requisicoes e estoque. A matriz fica em `CompatibilidadeHemacias`.
+FEFO, hash, roteirizacao e implementacoes C mantem a logica academica aprovada.
+
+[Requisitos e integracao](docs/aed/README.md) · [Demonstrar e compilar C](docs/aed/demonstracao.md) ·
+[Traducao comentada](docs/aed/traducao-comentada.md) · [Complexidade](docs/aed/complexidade.md) ·
+[Validacao](docs/aed/validacao.md).
+
+A implementacao e a documentacao de AED U2 tiveram apoio de ferramentas de IA.
+Os integrantes devem revisar, compreender e explicar o codigo, conforme as regras da disciplina.
 
 ## Observabilidade
 

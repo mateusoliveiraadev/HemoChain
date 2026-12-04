@@ -61,6 +61,23 @@
     <section class="hc-panel" id="painelPendencias" hidden><h2>Alertas de recebimento pendente</h2><p>Gerados após o prazo configurado, com verificação automática e ao atualizar este painel. O alerta fica preservado após a confirmação.</p><button class="secundario" id="verificar" type="button">Verificar pendências</button><ul id="pendencias"></ul></section>
     <section class="hc-panel" id="painelHistorico" hidden><h2>Histórico cronológico da bolsa</h2><div id="historico"></div></section>
     </div>
+    <section class="hc-panel" id="painelAed" hidden aria-labelledby="tituloAed">
+        <h2 id="tituloAed">Demonstração AED U2</h2>
+        <p>Alocação temporária nesta execução, sem gravação ou reserva no banco. Uma nova execução pode selecionar as mesmas bolsas. A entrega continua sendo registrada no fluxo acima.</p>
+        <p>Selecione pedidos de hemácias ainda não atendidos. A ordem das linhas é a ordem de alocação. Origem fixa (0, 0); coordenadas e distâncias são sintéticas, sem mapas. Para o mesmo hospital, informe as mesmas coordenadas.</p>
+        <button type="button" class="secundario" id="aed-atualizar">Atualizar pedidos da demonstração</button>
+        <form id="aed-form">
+            <div class="hc-table-scroll" role="region" aria-label="Pedidos da demonstração AED" tabindex="0">
+                <table><caption class="hc-table-caption">Coordenadas sugeridas apenas para demonstração; podem ser editadas.</caption>
+                    <thead><tr><th scope="col">Selecionar</th><th scope="col">Pedido / hospital</th><th scope="col">Receptor</th><th scope="col">Quantidade</th><th scope="col">X sintético</th><th scope="col">Y sintético</th></tr></thead>
+                    <tbody id="aed-pedidos"></tbody>
+                </table>
+            </div>
+            <button type="submit" id="aed-executar">Executar demonstração</button>
+        </form>
+        <p id="aed-mensagem" role="status" aria-live="polite"></p>
+        <div id="aed-resultado"></div>
+    </section>
     <footer class="hc-footer">Ambiente acadêmico · Dados sintéticos · Fluxos existentes da Entrega 04</footer>
 </main>
 <script>
@@ -140,5 +157,6 @@ async function iniciar(){
 }
 executar(iniciar);
 </script>
+<script src="/js/aed-demo.js" defer></script>
 </body>
 </html>

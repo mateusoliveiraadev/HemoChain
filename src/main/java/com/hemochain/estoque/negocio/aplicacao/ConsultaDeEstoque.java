@@ -33,6 +33,11 @@ public class ConsultaDeEstoque {
         return bolsas.existe(bolsaId);
     }
 
+    /** Fotografia do estoque sem verificar validade nem gravar descartes ou alertas. */
+    public List<FichaDaBolsa> listarSemVerificarValidade() {
+        return bolsas.listarPorValidade(null).stream().map(FichaDaBolsa::de).toList();
+    }
+
     /** Hemacias disponiveis dos tipos informados, em ordem FEFO, apos a verificacao de validade. */
     public List<FichaDaBolsa> hemaciasDisponiveis(Collection<TipoSanguineo> tipos) {
         validade.verificar(validade.hoje());

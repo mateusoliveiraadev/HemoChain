@@ -1,0 +1,127 @@
+{
+  "data": "2026-12-03",
+  "main_integrada": "88d6d19de8b3543db51151ffb2c96ebedd959d06",
+  "pr_ddd": 13,
+  "testes_direcionados": {
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "regressao_completa": {
+    "tests": 179,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "classes": 32,
+    "cobertura": {
+      "INSTRUCTION": {
+        "missed": 731,
+        "covered": 7547
+      },
+      "BRANCH": {
+        "missed": 122,
+        "covered": 492
+      },
+      "LINE": {
+        "missed": 145,
+        "covered": 1401
+      },
+      "COMPLEXITY": {
+        "missed": 138,
+        "covered": 717
+      },
+      "METHOD": {
+        "missed": 30,
+        "covered": 514
+      },
+      "CLASS": {
+        "missed": 3,
+        "covered": 144
+      }
+    }
+  },
+  "archunit": {
+    "regras": 16,
+    "resultado": "APROVADO"
+  },
+  "cucumber": {
+    "cenarios": 3,
+    "resultado": "APROVADO"
+  },
+  "matriz_abo_rh": {
+    "pares": 64,
+    "resultado": "APROVADO"
+  },
+  "postgresql_16": {
+    "http_aed": 3,
+    "atendimento_e_rastreabilidade_surefire": 17,
+    "historico_failsafe": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "tabelas_sem_alteracao_pela_demonstracao": [
+      "bolsa_hemocomponente",
+      "requisicao_hospitalar",
+      "entrega_hospitalar",
+      "evento_bolsa",
+      "alerta_validade"
+    ]
+  },
+  "gcc": {
+    "versao": "14.4.0",
+    "flags": [
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Wtype-limits",
+      "-Werror"
+    ],
+    "configuracoes": [
+      "padrao",
+      "-fshort-enums"
+    ],
+    "u1": "COMPILADA_E_EXECUTADA",
+    "u2": "COMPILADA_E_EXECUTADA",
+    "avisos": 0,
+    "equivalencia_java": [
+      "MATRIZ=1111111101010101001100110001000100001111000001010000001100000001",
+      "FEFO=4,7,8,9",
+      "HASH=OK",
+      "ALOCACOES=101:4,102:7,103:1",
+      "ROTA=0,10,20,30",
+      "DISTANCIA=6.605551275464"
+    ]
+  },
+  "interface": {
+    "anterior": [
+      "Cadastro de bolsa e historico automatico visiveis no estoque.",
+      "Requisicao, FEFO, entrega atestada, recebimento e utilizacao executados pela interface.",
+      "Alerta apos prazo real de 5 segundos demonstrado pela interface."
+    ],
+    "aed": "APROVADO",
+    "erros_javascript": 0,
+    "celular": {
+      "pagina": 390,
+      "tela": 390
+    },
+    "repeticao_sem_reserva": "APROVADA",
+    "distancia_total": 6.60555127546399
+  },
+  "runtime_local": {
+    "java": 17,
+    "postgresql": 16,
+    "health": "UP"
+  },
+  "observabilidade": {
+    "testes": 2,
+    "resultado": "APROVADO",
+    "configuracoes": "PRESERVADAS"
+  },
+  "limites": [
+    "Alocacao somente em memoria dentro da chamada, sem reserva entre execucoes.",
+    "Coordenadas e dados sinteticos; matriz exclusiva para hemacias.",
+    "Equivalencia automatica dos casos executados, sem prova formal para todas as entradas."
+  ]
+}
